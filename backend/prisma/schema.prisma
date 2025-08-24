@@ -1,0 +1,71 @@
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+        
+enum Role {
+  admin
+  member
+}
+
+model user {
+  id              Int     @id @default(autoincrement())
+  name            String
+  email           String  @unique
+  password        String
+  profileImageUrl String? // null by default
+  bio             String? @default("")
+  role            Role    @default(member)
+
+  blogPosts blogPost[]
+  comments  comment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model blogPost {
+  id            Int      @id @default(autoincrement())
+  title         String
+  slug          String   @unique
+  content       String
+  coverImageURL String
+  fileUploadURL String?  @default("")
+  tags          Json     @default("[]")
+  authorId      Int
+  author        user     @relation(fields: [authorId], references: [id])
+  views         Int      @default(0)
+  likes         Int      @default(0)
+  isDraft       Boolean  @default(false)
+  generatedByAI Boolean  @default(false)
+
+  comments comment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model comment {
+  id              Int        @id @default(autoincrement())
+  post            blogPost   @relation(fields: [postId], references: [id])
+  postId          Int
+  author          user       @relation(fields: [authorId], references: [id])
+  authorId        Int
+  content         String
+
+  // Self-relation for threaded comments
+  parentComment   comment?   @relation("CommentHierarchy", fields: [parentCommentId], references: [id])
+  parentCommentId Int?
+  childComments   comment[]  @relation("CommentHierarchy")
+
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+}
+
